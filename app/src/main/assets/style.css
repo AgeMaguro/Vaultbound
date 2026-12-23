@@ -11,6 +11,7 @@
 
 * { box-sizing: border-box; margin: 0; }
 html { -webkit-text-size-adjust: 100%; }
+@media (hover: hover) { html, #sheet { scrollbar-color: var(--line) var(--bg); scrollbar-width: thin; } }
 body { background: var(--bg); color: var(--ink); font: 17px/1.6 Literata, Georgia, serif; transition: background-color 1.2s, color 1.2s; overflow-wrap: anywhere; }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; text-align: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -104,4 +105,5 @@ textarea { resize: none; }
 .md { display: grid; gap: 10px; } .md ul { padding-left: 20px; }
 .toggle { display: flex; gap: 8px; } .toggle .choice { flex: 1; justify-content: center; text-align: center; padding: 11px 8px; }
 #toast { position: fixed; left: 16px; right: 16px; bottom: 22px; z-index: 9; max-width: 600px; margin: auto; background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 6px; font-size: 15.5px; line-height: 1.45; }
+@media (hover: hover) { .btn:hover:not(:disabled), .choice:hover { filter: brightness(1.08); } .link:hover, .story-row:hover h2, .note-row:hover { color: var(--accent); } }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }

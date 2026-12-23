@@ -3,7 +3,7 @@
 const E = window.Engine, app = document.getElementById('app'), sheet = document.getElementById('sheet');
 const $ = (s, el) => (el || document).querySelector(s);
 
-/* ---------- the phone side ---------- */
+/* ---------- the phone or PC side ---------- */
 const calls = new Map(); let callNo = 0;
 window.__native = (id, type, value) => {
   const c = calls.get(id); if (!c) return;
@@ -21,6 +21,8 @@ function native(method, args, delta) {
   window.Native.call(id, method, JSON.stringify(args || {}));
   return p;
 }
+if (window.Native && window.Native.onReply) window.Native.onReply((id, type, value) => window.__native(id, type, value));   // PC app
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { e.preventDefault(); window.__back(); } });
 const vault = new E.Vault({
   list: () => native('list'), readMany: paths => native('readMany', { paths }),
   write: (path, text) => native('write', { path, text }), remove: path => native('remove', { path })
@@ -61,7 +63,8 @@ function light(time) {
   document.documentElement.dataset.time = t;
   native('bars', { color: BARS[t], light: t === 'dawn' || t === 'day' }).catch(() => {});
 }
-let info = { vault: null, hasKey: false, version: '' };
+let info = { vault: null, hasKey: false, version: '', platform: '' };
+const onPC = () => info.platform === 'pc', device = () => onPC() ? 'PC' : 'phone';
 let state = null, busy = null, onBack = null;
 window.__back = () => {
   if (!sheet.hidden) { const b = sheet.back; b ? b() : closeSheet(); return true; }
@@ -166,7 +169,7 @@ async function pickVault() {
 function keyField(after) {
   const input = h('input.field', { type: 'password', placeholder: 'Paste your API key', autocomplete: 'off', spellcheck: false, 'aria-label': 'Claude API key' });
   const save = async () => {
-    try { info = await native('setKey', { key: input.value }); input.value = ''; toast('Key saved on this phone.'); after(); } catch (e) { toast(e.message); }
+    try { info = await native('setKey', { key: input.value }); input.value = ''; toast('Key saved on this ' + device() + '.'); after(); } catch (e) { toast(e.message); }
   };
   return h('div', null, input, h('div', { style: 'margin-top:12px' }, btn('Save key', save)),
     h('button.link', { onclick: () => native('openConsole').catch(e => toast(e.message)) }, 'Get a key from the Claude Console'));
@@ -175,10 +178,10 @@ function setup() {
   show(h('div.page', null, h('h1', null, 'Vaultbound'), h('p', null, 'A story told by Claude and remembered in your Obsidian vault.'), updateCard(),
     h('ol.steps', null,
       h('li' + (info.vault ? '.done' : ''), null, h('h3', null, info.vault ? 'Vault: ' + info.vault : 'Choose your vault'),
-        info.vault ? null : h('p', null, 'In Obsidian, create a vault for your stories and store it on the device, not in app storage. Then pick that folder here.'),
+        info.vault ? null : h('p', null, onPC() ? 'In Obsidian, create a new vault for your stories. Then choose that vault\'s folder here.' : 'In Obsidian, create a vault for your stories and store it on the device, not in app storage. Then pick that folder here.'),
         btn(info.vault ? 'Choose a different folder' : 'Choose folder', pickVault, !!info.vault)),
       h('li' + (info.hasKey ? '.done' : ''), null, h('h3', null, info.hasKey ? 'API key saved' : 'Add your Claude API key'),
-        info.hasKey ? null : h('p', null, 'Claude writes the story, billed to your API account. The key is encrypted on this phone. Setting a monthly limit in the Console is a good idea.'),
+        info.hasKey ? null : h('p', null, 'Claude writes the story, billed to your API account. The key is encrypted on this ' + device() + '. Setting a monthly limit in the Console is a good idea.'),
         info.hasKey ? null : keyField(home)))));
 }
 
@@ -298,12 +301,13 @@ function drawFoot() {
     });
     return foot.replaceChildren(h('div.moment', null, d, h('div', null, h('p', null, h('b', null, E.STAT_NAMES[c.stat] + ' check')), c.reason ? h('p.small', null, c.reason) : null, h('p.small.soft', null, odds(need)), go)));
   }
-  const box = h('textarea.field', { rows: 1, placeholder: 'Or do something else', 'aria-label': 'What do you do?', oninput: grow });
+  const box = h('textarea.field', { rows: 1, placeholder: 'Or do something else', 'aria-label': 'What do you do?', oninput: grow, onkeydown: e => { if (onPC() && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); } } });
+  const go = () => { const a = box.value.trim(); if (a) play({ action: a, roll: null }); else box.focus(); };
   const choices = last.roll_request ? [{ text: 'Go through with it', check: null }] : last.choices;   // dice were turned off mid-roll
   foot.replaceChildren(h('div.answers', null, choices.map(c => {
     const need = c.check && state.dice ? c.check.dc - E.checkBonus(state.hero, c.check) : 0;
     return h('button.choice', { onclick: () => choose(c) }, h('span.say', null, c.text), c.check && state.dice ? h('span.odds', null, h('b', null, Math.min(20, Math.max(2, need)) + '+'), E.STAT_NAMES[c.check.stat]) : null);
-  })), h('div.compose', null, box, btn('Do it', () => { const a = box.value.trim(); if (a) play({ action: a, roll: null }); else box.focus(); })));
+  })), h('div.compose', null, box, btn('Do it', go)));
 }
 const odds = need => 'You need ' + Math.min(20, Math.max(2, need)) + ' or higher on the die.';
 async function tumble(d, result) {
@@ -438,7 +442,7 @@ function settings() {
     h('p.small', null, 'Spent so far: about $' + prefs.get('spent', 0).toFixed(2) + '. The Claude Console shows the exact amount.')),
     h('div.block', null, h('h3', null, 'Page color'), h('div.toggle', null, [[false, 'Follow the story'], [true, 'Always dark']].map(([v, t]) => h('button.choice' + (prefs.get('dark', false) === v ? '.on' : ''), { 'aria-pressed': String(prefs.get('dark', false) === v), onclick: () => { prefs.set('dark', v); light(state ? state.time : 'night'); draw(); } }, h('span.say', null, t))))),
     h('div.block', null, h('h3', null, 'Vault'), h('p', null, info.vault || 'None chosen'), h('p.soft.small', null, 'Notes that fit the scene are sent to Claude with each turn. Add "private: true" to a note\'s properties and it is never sent.'), btn('Choose a different folder', () => { if (working) return toast('Wait for this passage to finish.'); pickVault(); }, true)),
-    h('div.block', null, h('h3', null, 'Claude API key'), h('p', null, info.hasKey ? 'Saved on this phone' : 'Not set'), keyField(draw),
+    h('div.block', null, h('h3', null, 'Claude API key'), h('p', null, info.hasKey ? 'Saved on this ' + device() : 'Not set'), keyField(draw),
       info.hasKey ? h('button.link', { onclick: async () => { try { info = await native('clearKey'); draw(); } catch (e) { toast(e.message); } } }, 'Remove the key') : null),
     updateSettings()]);
   draw();

@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - 'pc/**'
       - 'build.gradle'
       - 'settings.gradle'
       - 'gradle.properties'
@@ -40,6 +41,19 @@ jobs:
           gradle --no-daemon assembleRelease -Pvc=$VC 2>&1 | tee build-output.txt
           cp app/build/outputs/apk/release/app-release.apk Vaultbound.apk
           echo "$VC" > version.txt
+      - name: Build PC app (Windows portable exe, Electron)
+        # A PC build problem never blocks the Android release: the exe and version-pc.txt are just left out.
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          cd pc
+          npm ci --no-audit --no-fund
+          npm test
+          npm pkg set version=1.0.$(cat ../version.txt)
+          npm run dist 2>&1 | tee -a ../build-output.txt
+          git checkout -- package.json
+          cp dist/Vaultbound-PC.exe ../Vaultbound-PC.exe
+          echo "$(cat ../version.txt) $(sha256sum ../Vaultbound-PC.exe | cut -d' ' -f1)" > ../version-pc.txt
       - name: Publish release (old APK moves to past-versions/)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,9 +65,10 @@ jobs:
           fi
           gh release delete vaultbound-build-failed --cleanup-tag -y || true
           gh release delete vaultbound-latest --cleanup-tag -y || true
-          gh release create vaultbound-latest Vaultbound.apk version.txt \
+          files="Vaultbound.apk version.txt"; [ -f version-pc.txt ] && files="$files Vaultbound-PC.exe version-pc.txt"
+          gh release create vaultbound-latest $files \
             --title "Vaultbound 1.0.$(cat version.txt)" \
-            --notes "Fantasy story app with an Obsidian vault as memory, built from ${{ github.sha }}. On your phone: download Vaultbound.apk and open it to install. Changes: CHANGELOG.md"
+            --notes "Fantasy story app with an Obsidian vault as memory, built from ${{ github.sha }}. On your phone: download Vaultbound.apk and open it to install. Windows PC: download Vaultbound-PC.exe and run it (no install; Windows may warn because it isn't signed: More info, then Run anyway). Changes: CHANGELOG.md"
           if [ -n "$prev" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898283+github-actions[bot]@users.noreply.github.com"

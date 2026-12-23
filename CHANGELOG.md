@@ -4,8 +4,12 @@ Version = 1.0.<GitHub build number + 100> (1.0.1 and 1.0.2 were built in the Cla
 
 ## Things to keep stable
 - Package `com.agemaguro.vaultbound` and `debug.keystore`: changing either means a new build won't install over the old one.
-- Release tag `vaultbound-latest` with `Vaultbound.apk` and `version.txt`: installed apps look there for updates.
+- Release tag `vaultbound-latest` with `Vaultbound.apk` and `version.txt`: and `Vaultbound-PC.exe` and `version-pc.txt`: installed apps look there for updates.
 - `save.json` fields and the note layout (`Story.md` with `type: story` marks a story folder).
+
+## 1.0.102 (2026-12-23)
+- New Windows PC app, `Vaultbound-PC.exe`: same stories and screens, reading an Obsidian vault folder on the PC. Has its own updates. Enter sends your action, Shift+Enter makes a new line, Ctrl and +/- change the text size, F11 is full screen.
+- Characters or places with names Windows can't store (such as "Con") are saved with a trailing underscore.
 
 ## 1.0.101 (2026-12-23)
 - Checks for a new version each time the app opens and offers to install it. Settings has a "Check for updates" button.

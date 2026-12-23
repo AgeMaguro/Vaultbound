@@ -1,0 +1,46 @@
+{
+  "name": "vaultbound",
+  "productName": "Vaultbound",
+  "version": "1.0.0",
+  "description": "Vaultbound for Windows",
+  "author": "AgeMaguro",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "page": "node -e \"const fs=require('fs');fs.rmSync('page',{recursive:true,force:true});fs.cpSync('../app/src/main/assets','page',{recursive:true})\"",
+    "start": "npm run page && electron .",
+    "test": "node --test tests/pc.test.js",
+    "dist": "npm run page && electron-builder --win portable --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.agemaguro.vaultbound",
+    "productName": "Vaultbound",
+    "files": [
+      "main.js",
+      "preload.js",
+      "vault.js",
+      "claude.js",
+      "updater.js",
+      "icon.png",
+      "page/**"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable",
+      "icon": "icon.png",
+      "signExecutable": false
+    },
+    "portable": {
+      "artifactName": "Vaultbound-PC.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}

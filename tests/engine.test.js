@@ -35,7 +35,7 @@ test('sections append in place and keep player text', () => {
   assert.equal(t, 'x\n\n## Events\n- a\n- b\n\n## My notes\nmine\n');
 });
 test('names are safe for Android and Obsidian', () => {
-  assert.equal(E.safeName('../a/b:c?'), 'a b c'); assert.equal(E.safeName('...'), 'Unnamed'); assert.equal(E.safeName('The [Old] #Mill|x'), 'The Old Mill x');
+  assert.equal(E.safeName('../a/b:c?'), 'a b c'); assert.equal(E.safeName('...'), 'Unnamed'); assert.equal(E.safeName('Con'), 'Con_'); assert.equal(E.safeName('Connor'), 'Connor'); assert.equal(E.safeName('The [Old] #Mill|x'), 'The Old Mill x');
 });
 test('partial story text is readable at every cut', () => {
   const full = JSON.stringify({ story: 'He said \u201chi\u201d \\ "quote"\nNew \u2014 line \u{1F409}', x: 1 }), esc = full.replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));

@@ -139,6 +139,7 @@ function section(body, heading) {
 }
 function safeName(name) {
   const n = String(name || '').replace(/[\\/:*?"<>|#^[\]\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80).trim();
+  if (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(n)) return n + '_';      // names Windows can't store
   return n || 'Unnamed';
 }
 function baseName(path) { return path.split('/').pop().replace(/\.md$/i, ''); }
